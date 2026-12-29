@@ -34,7 +34,7 @@ APK 属于构建产物，不随仓库提交（`.gitignore` 已忽略 `*.apk`）�
 
 - 本机执行 [`build-local.ps1`](./build-local.ps1)，产物生成在项目根目录；
 - 打开仓库 **Actions → Build APK**，下载 `SimplePodcast-debug-apk` artifact；
-- 或从 **Releases** 页面下载。
+- 或从 [Releases](https://github.com/q309551707-hash/feihouboke/releases/latest) 页面下载 `SimplePodcast-v1.4.apk`。
 
 1. **直接安装**：将 `app-debug.apk` 发送到手机点开安装（需开启「允许安装未知应用」）。
 2. **USB 命令行安装**：
