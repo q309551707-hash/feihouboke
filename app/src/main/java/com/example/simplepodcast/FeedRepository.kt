@@ -6,30 +6,39 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 class FeedRepository(private val context: Context) {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
     private val cacheFile = File(context.cacheDir, "feed.xml")
+    private val tempCacheFile = File(context.cacheDir, "feed.xml.tmp")
 
-    /** Fetch the bundled show's RSS feed. Falls back to cached/bundled XML when offline. */
-    suspend fun load(): PodcastFeed = withContext(Dispatchers.IO) {
-        try {
-            val request = Request.Builder()
-                .url(DEFAULT_FEED_URL)
-                .header("User-Agent", "SimplePodcast/1.0 (+Android)")
-                .build()
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) error("HTTP ${response.code}")
-                val xml = response.body?.string().orEmpty()
-                val feed = RssParser.parse(xml.byteInputStream())
-                if (feed.episodes.isEmpty()) error("该订阅源里没有找到可播放的音频")
+    /** Fetches the remote RSS feed and caches it atomically. Throws on network/parse error. */
+    suspend fun fetchRemote(): PodcastFeed = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(DEFAULT_FEED_URL)
+            .header("User-Agent", "SimplePodcast/1.0 (+Android)")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            val xml = response.body?.string().orEmpty()
+            val feed = RssParser.parse(xml.byteInputStream())
+            if (feed.episodes.isEmpty()) error("该订阅源里没有找到可播放的音频")
+            tempCacheFile.writeText(xml)
+            if (!tempCacheFile.renameTo(cacheFile)) {
                 cacheFile.writeText(xml)
-                feed
+                tempCacheFile.delete()
             }
-        } catch (e: Exception) {
-            val cached = readValid(readCache())
-            if (cached != null) cached else readBundled() ?: throw e
+            feed
         }
+    }
+
+    /** Returns cached feed if valid, or bundled offline snapshot. */
+    suspend fun loadLocalFallback(): PodcastFeed? = withContext(Dispatchers.IO) {
+        readValid(readCache()) ?: readValid(readBundled())
     }
 
     fun readCache(): PodcastFeed? {

@@ -2,44 +2,56 @@ package com.example.simplepodcast
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -47,45 +59,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-// Palette from the dark, near-black player layout: #070709 canvas, #121216 card, #DA5597 accent.
-private val Canvas = Color(0xFF070709)
-private val Rail = Color(0xFF0B0B0F)
-private val CardHover = Color(0xFF18181E)
-private val InkPrimary = Color(0xFFF4F4F6)
-private val InkSecondary = Color(0xFFA1A1AA)
-private val InkMuted = Color(0xFF71717A)
-private val LineSubtle = Color(0x14FFFFFF)
-private val Accent = Color(0xFFDA5597)
-private val AccentContainer = Color(0xFF2B1521)
-private val InactiveTrack = Color(0xFF2A2A30)
-
-private val DarkPalette = darkColorScheme(
-    primary = Accent,
-    onPrimary = Color.White,
-    primaryContainer = AccentContainer,
-    onPrimaryContainer = InkPrimary,
-    secondary = InkSecondary,
-    onSecondary = Canvas,
-    secondaryContainer = CardHover,
-    onSecondaryContainer = InkPrimary,
-    background = Canvas,
-    onBackground = InkPrimary,
-    surface = Rail,
-    onSurface = InkPrimary,
-    surfaceVariant = CardHover,
-    onSurfaceVariant = InkSecondary,
-    outline = LineSubtle,
-    outlineVariant = LineSubtle,
-    error = Color(0xFFF87171),
-    onError = Color.White
-)
-
 class MainActivity : ComponentActivity() {
     private val requestNotifications = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -114,10 +97,17 @@ fun PodcastScreen(vm: PodcastViewModel) {
     val state by vm.ui.collectAsState()
     val episodes = state.sortedEpisodes
     val context = LocalContext.current
-    val cover = remember {
-        BitmapFactory.decodeResource(context.resources, R.raw.cover).asImageBitmap()
+    val haptic = LocalHapticFeedback.current
+    val coverPair = remember {
+        val raw = BitmapFactory.decodeResource(context.resources, R.raw.cover)
+        val blurredFallback = Bitmap.createScaledBitmap(raw, 24, 24, true).asImageBitmap()
+        raw.asImageBitmap() to blurredFallback
     }
-    var showPlayer by remember { mutableStateOf(false) }
+    val cover = coverPair.first
+    val blurredCover = coverPair.second
+    var showPlayer by rememberSaveable { mutableStateOf(false) }
+    val reducedMotion = rememberReducedMotion()
+    val refreshInteraction = remember { MutableInteractionSource() }
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
@@ -131,15 +121,36 @@ fun PodcastScreen(vm: PodcastViewModel) {
                     ),
                     title = {
                         Text(
-                            state.feed.title.ifBlank { "三角铁" },
-                            style = MaterialTheme.typography.titleLarge,
+                            text = state.feed.title.ifBlank { "三角铁" },
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     actions = {
-                        IconButton(onClick = { vm.refresh() }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "刷新")
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                vm.refresh(isManual = true)
+                            },
+                            interactionSource = refreshInteraction,
+                            modifier = Modifier.pressScale(refreshInteraction, 0.90f)
+                        ) {
+                            AnimatedContent(
+                                targetState = state.loading && episodes.isNotEmpty(),
+                                transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                                label = "refreshState"
+                            ) { refreshing ->
+                                if (refreshing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        color = Accent,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Icon(Icons.Default.Refresh, contentDescription = "刷新")
+                                }
+                            }
                         }
                     }
                 )
@@ -148,12 +159,13 @@ fun PodcastScreen(vm: PodcastViewModel) {
                 MiniPlayer(
                     state = state,
                     vm = vm,
+                    cover = cover,
                     onOpenPlayer = { showPlayer = true }
                 )
             }
         ) { padding ->
             Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-                if (state.loading) {
+                if (state.loading && episodes.isEmpty()) {
                     LinearProgressIndicator(
                         modifier = Modifier.fillMaxWidth().height(2.dp),
                         color = Accent,
@@ -161,12 +173,31 @@ fun PodcastScreen(vm: PodcastViewModel) {
                     )
                 }
                 state.error?.let { msg ->
-                    Text(
-                        text = msg,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0x26F87171))
+                            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = msg,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { vm.dismissError() },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "关闭提示",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
                 if (episodes.isEmpty()) {
                     Box(
@@ -174,7 +205,11 @@ fun PodcastScreen(vm: PodcastViewModel) {
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("正在加载节目…", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                            Text(
+                                if (state.loading) "正在加载节目…" else "暂无可用节目",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = InkPrimary
+                            )
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 "若长时间无响应，点右上角刷新重试",
@@ -190,19 +225,28 @@ fun PodcastScreen(vm: PodcastViewModel) {
                             SortBar(
                                 count = episodes.size,
                                 descending = state.sortDescending,
-                                onToggle = { vm.toggleSort() }
+                                onToggle = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    vm.toggleSort()
+                                }
                             )
                         }
-                        itemsIndexed(episodes) { index, ep ->
+                        itemsIndexed(episodes, key = { index, ep -> "${ep.guid}#$index" }) { index, ep ->
                             EpisodeRow(
                                 index = index + 1,
                                 episode = ep,
+                                feedImageUrl = state.feed.imageUrl,
+                                fallbackCover = cover,
                                 isPlaying = state.playingGuid == ep.guid && state.isPlaying,
                                 isCurrent = state.playingGuid == ep.guid,
-                                savedPosition = vm.savedPosition(ep.guid),
-                                onClick = {
-                                    vm.onEpisodeClick(ep)
+                                savedPosition = state.savedPositions[ep.guid] ?: 0L,
+                                onRowClick = {
+                                    vm.onEpisodeRowClick(ep)
                                     showPlayer = true
+                                },
+                                onPlayClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    vm.onEpisodePlayButtonClick(ep)
                                 }
                             )
                             HorizontalDivider(color = LineSubtle)
@@ -212,11 +256,26 @@ fun PodcastScreen(vm: PodcastViewModel) {
             }
         }
 
-        if (showPlayer) {
+        AnimatedVisibility(
+            visible = showPlayer,
+            enter = if (reducedMotion) {
+                fadeIn(tween(120))
+            } else {
+                slideInVertically(tween(340, easing = EaseOutExpo)) { it } +
+                    fadeIn(tween(200, easing = EaseOutExpo))
+            },
+            exit = if (reducedMotion) {
+                fadeOut(tween(120))
+            } else {
+                slideOutVertically(tween(220, easing = EaseInExit)) { it } +
+                    fadeOut(tween(170, easing = EaseInExit))
+            }
+        ) {
             PlayerScreen(
                 state = state,
                 vm = vm,
                 cover = cover,
+                blurredCover = blurredCover,
                 onBack = { showPlayer = false }
             )
         }
@@ -231,35 +290,53 @@ fun FeedHeader(feed: PodcastFeed, cover: ImageBitmap) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Image(
-            bitmap = cover,
-            contentDescription = feed.title,
-            contentScale = ContentScale.Crop,
+        EpisodeArtwork(
+            imageUrl = feed.imageUrl,
+            fallbackCover = cover,
+            contentDescription = feed.title.ifBlank { "三角铁" },
             modifier = Modifier
-                .size(76.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(80.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .border(0.5.dp, LineSubtle, RoundedCornerShape(14.dp))
         )
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                feed.title,
-                style = MaterialTheme.typography.titleLarge,
+                text = feed.title.ifBlank { "三角铁" },
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = InkPrimary,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            val meta = listOfNotNull(
-                feed.author.ifBlank { null },
-                "共 ${feed.episodes.size} 期"
-            ).joinToString(" · ")
-            Text(
-                meta,
-                style = MaterialTheme.typography.labelMedium,
-                color = InkSecondary
-            )
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (feed.author.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = CardHover,
+                        modifier = Modifier.border(0.5.dp, LineSubtle, RoundedCornerShape(6.dp))
+                    ) {
+                        Text(
+                            text = feed.author,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = InkSecondary,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    text = "共 ${feed.episodes.size} 期",
+                    style = MaterialTheme.typography.labelMedium.tabular(),
+                    color = InkSecondary
+                )
+            }
             if (feed.description.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    feed.description,
+                    text = feed.description,
                     style = MaterialTheme.typography.bodySmall,
                     color = InkMuted,
                     maxLines = 2,
@@ -272,36 +349,69 @@ fun FeedHeader(feed: PodcastFeed, cover: ImageBitmap) {
 
 @Composable
 fun SortBar(count: Int, descending: Boolean, onToggle: () -> Unit) {
+    val sortInteraction = remember { MutableInteractionSource() }
+    val reducedMotion = rememberReducedMotion()
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(Rail)
-            .padding(horizontal = 10.dp, vertical = 2.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.width(6.dp))
         Text(
-            "全部 $count 期",
-            style = MaterialTheme.typography.labelMedium,
+            text = "全部 $count 期",
+            style = MaterialTheme.typography.labelMedium.tabular(),
             color = InkMuted,
             modifier = Modifier.weight(1f)
         )
-        TextButton(
-            onClick = onToggle,
-            colors = ButtonDefaults.textButtonColors(contentColor = InkPrimary),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+        Surface(
+            shape = RoundedCornerShape(9.dp),
+            color = CardHover,
+            modifier = Modifier
+                .pressScale(sortInteraction, pressedScale = 0.94f)
+                .clip(RoundedCornerShape(9.dp))
+                .border(0.5.dp, LineSubtle, RoundedCornerShape(9.dp))
+                .clickable(
+                    interactionSource = sortInteraction,
+                    indication = null,
+                    onClickLabel = if (descending) "切换为最早在前" else "切换为最新在前",
+                    onClick = onToggle
+                )
         ) {
-            Icon(
-                imageVector = if (descending) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                contentDescription = null,
-                tint = Accent,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                if (descending) "最新在前" else "最早在前",
-                style = MaterialTheme.typography.labelMedium
-            )
+            AnimatedContent(
+                targetState = descending,
+                transitionSpec = {
+                    if (reducedMotion) {
+                        fadeIn(tween(100)) togetherWith fadeOut(tween(100))
+                    } else {
+                        (fadeIn(tween(160, easing = EaseOutExpo)) +
+                            scaleIn(tween(160, easing = EaseOutExpo), initialScale = 0.92f))
+                            .togetherWith(fadeOut(tween(100, easing = EaseInExit)))
+                    }
+                },
+                label = "sortPill"
+            ) { desc ->
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (desc) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                        contentDescription = null,
+                        tint = Accent,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = if (desc) "最新在前" else "最早在前",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = InkPrimary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
         }
     }
     HorizontalDivider(color = LineSubtle)
@@ -311,30 +421,60 @@ fun SortBar(count: Int, descending: Boolean, onToggle: () -> Unit) {
 fun EpisodeRow(
     index: Int,
     episode: Episode,
+    feedImageUrl: String,
+    fallbackCover: ImageBitmap,
     isPlaying: Boolean,
     isCurrent: Boolean,
     savedPosition: Long,
-    onClick: () -> Unit
+    onRowClick: () -> Unit,
+    onPlayClick: () -> Unit
 ) {
-    val bg = if (isCurrent) AccentContainer else Canvas
+    val reducedMotion = rememberReducedMotion()
+    val playInteraction = remember { MutableInteractionSource() }
+    val bg by animateColorAsState(
+        targetValue = if (isCurrent) AccentContainer else Canvas,
+        animationSpec = if (reducedMotion) snap() else tween(180, easing = EaseOutExpo),
+        label = "rowBg"
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(bg)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.Top
+            .clickable(onClick = onRowClick)
+            .padding(start = 10.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(34.dp)
+                .clip(CircleShape)
+                .background(if (isCurrent) Accent else Color.Transparent)
+        )
+        Spacer(Modifier.width(6.dp))
         Text(
             text = "$index",
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.tabular(),
             color = if (isCurrent) Accent else InkMuted,
-            modifier = Modifier.width(32.dp)
+            modifier = Modifier.width(28.dp)
         )
+        EpisodeArtwork(
+            imageUrl = episode.imageUrl.ifBlank { feedImageUrl },
+            fallbackCover = fallbackCover,
+            contentDescription = episode.title,
+            modifier = Modifier
+                .size(50.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .border(0.5.dp, LineSubtle, RoundedCornerShape(10.dp))
+        )
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                episode.title,
-                style = MaterialTheme.typography.titleSmall,
+                text = episode.title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium
+                ),
                 color = InkPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -344,414 +484,77 @@ fun EpisodeRow(
                 episode.duration.ifBlank { null }
             ).joinToString(" · ")
             if (meta.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    meta,
-                    style = MaterialTheme.typography.labelSmall,
+                    text = meta,
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                     color = InkSecondary
                 )
             }
             if (episode.description.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
-                    episode.description,
+                    text = episode.description,
                     style = MaterialTheme.typography.bodySmall,
                     color = InkMuted,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             if (savedPosition > 0L) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(5.dp))
                 Text(
-                    "上次听到 ${formatTime(savedPosition)}",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = "上次听到 ${formatTime(savedPosition)}",
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                     color = Accent
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            contentDescription = null,
-            tint = if (isCurrent) Accent else InkSecondary,
-            modifier = Modifier.size(22.dp).align(Alignment.CenterVertically)
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MiniPlayer(state: UiState, vm: PodcastViewModel, onOpenPlayer: () -> Unit) {
-    val current = state.feed.episodes.firstOrNull { it.guid == state.playingGuid }
-    val durationMs = state.durationMs.takeIf { it > 0L }
-        ?: parseDuration(current?.duration.orEmpty())
-    var scrub by remember { mutableFloatStateOf(0f) }
-    var dragging by remember { mutableStateOf(false) }
-    LaunchedEffect(state.positionMs, durationMs, dragging) {
-        if (!dragging && durationMs > 0L) scrub = state.positionMs.toFloat()
-    }
-    Surface(color = Rail, shadowElevation = 0.dp) {
-        Column(Modifier.fillMaxWidth()) {
-            HorizontalDivider(color = LineSubtle)
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable(onClick = onOpenPlayer)
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            current?.title ?: "选择一集开始收听",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = InkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            "${formatTime(state.positionMs)} / ${formatTime(durationMs)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = InkSecondary
-                        )
-                    }
-                    TextButton(
-                        onClick = { vm.cycleSpeed() },
-                        colors = ButtonDefaults.textButtonColors(contentColor = InkSecondary)
-                    ) { Text("${state.speed}x") }
-                    IconButton(onClick = { vm.togglePlay() }) {
-                        Icon(
-                            imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (state.isPlaying) "暂停" else "播放",
-                            tint = Accent
-                        )
-                    }
-                }
-                if (current != null && durationMs > 0L) {
-                    Slider(
-                        value = scrub.coerceIn(0f, durationMs.toFloat().coerceAtLeast(1f)),
-                        onValueChange = {
-                            dragging = true
-                            scrub = it
-                        },
-                        onValueChangeFinished = {
-                            vm.seekTo(scrub.toLong())
-                            dragging = false
-                        },
-                        colors = SliderDefaults.colors(
-                            thumbColor = Accent,
-                            activeTrackColor = Accent,
-                            inactiveTrackColor = InactiveTrack
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** Full-screen player: blurred album art, draggable progress, and 5 aligned controls. */
-@Composable
-fun PlayerScreen(
-    state: UiState,
-    vm: PodcastViewModel,
-    cover: ImageBitmap,
-    onBack: () -> Unit
-) {
-    val current = state.sortedEpisodes.firstOrNull { it.guid == state.playingGuid }
-    val durationMs = state.durationMs.takeIf { it > 0L }
-        ?: parseDuration(current?.duration.orEmpty())
-    var scrub by remember { mutableFloatStateOf(0f) }
-    var dragging by remember { mutableStateOf(false) }
-    var showQueue by remember { mutableStateOf(false) }
-    LaunchedEffect(state.positionMs, durationMs, dragging) {
-        if (!dragging && durationMs > 0L) scrub = state.positionMs.toFloat()
-    }
-
-    Box(Modifier.fillMaxSize().background(Canvas)) {
-        Image(
-            bitmap = cover,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
+        Spacer(Modifier.width(10.dp))
+        Surface(
+            shape = CircleShape,
+            color = if (isPlaying) Accent else CardHover,
             modifier = Modifier
-                .fillMaxSize()
-                .blur(48.dp)
-                .alpha(0.45f)
-        )
-        Box(Modifier.fillMaxSize().background(Color(0xB3070709)))
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "返回", tint = InkPrimary)
-                }
-                Text("正在播放", style = MaterialTheme.typography.titleMedium, color = InkPrimary)
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            Image(
-                bitmap = cover,
-                contentDescription = "三角铁",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(260.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .clip(RoundedCornerShape(18.dp))
-            )
-
-            Spacer(Modifier.height(28.dp))
-
-            Text(
-                current?.title ?: "选择一集开始收听",
-                style = MaterialTheme.typography.titleLarge,
-                color = InkPrimary,
-                maxLines = 2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            val meta = listOfNotNull(
-                current?.pubDate?.ifBlank { null },
-                current?.duration?.ifBlank { null }
-            ).joinToString(" · ")
-            if (meta.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    meta,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = InkSecondary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
+                .size(36.dp)
+                .pressScale(playInteraction, pressedScale = 0.90f)
+                .clip(CircleShape)
+                .border(
+                    0.5.dp,
+                    if (isPlaying) Accent else LineSubtle,
+                    CircleShape
                 )
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            Column(Modifier.fillMaxWidth()) {
-                if (current != null && durationMs > 0L) {
-                    Slider(
-                        value = scrub.coerceIn(0f, durationMs.toFloat().coerceAtLeast(1f)),
-                        onValueChange = {
-                            dragging = true
-                            scrub = it
-                        },
-                        onValueChangeFinished = {
-                            vm.seekTo(scrub.toLong())
-                            dragging = false
-                        },
-                        colors = SliderDefaults.colors(
-                            thumbColor = InkPrimary,
-                            activeTrackColor = InkPrimary.copy(alpha = 0.8f),
-                            inactiveTrackColor = Color(0x40FFFFFF)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    Spacer(Modifier.height(16.dp))
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(formatTime(scrub.toLong()), style = MaterialTheme.typography.labelMedium, color = InkSecondary)
-                    Text(formatTime(durationMs), style = MaterialTheme.typography.labelMedium, color = InkSecondary)
-                }
-
-                Spacer(Modifier.height(28.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        TextButton(
-                            onClick = { vm.cycleSpeed() },
-                            colors = ButtonDefaults.textButtonColors(contentColor = InkPrimary)
-                        ) {
-                            Text("${state.speed}x", style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        IconButton(onClick = { vm.playAdjacent(-1) }) {
-                            Icon(
-                                Icons.Default.SkipPrevious,
-                                contentDescription = "上一集",
-                                tint = InkPrimary,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        Surface(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .clickable { vm.togglePlay() },
-                            color = Accent
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                    contentDescription = if (state.isPlaying) "暂停" else "播放",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(32.dp)
+                .clickable(
+                    interactionSource = playInteraction,
+                    indication = null,
+                    onClickLabel = if (isPlaying) "暂停" else "播放",
+                    onClick = onPlayClick
+                )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                AnimatedContent(
+                    targetState = isPlaying,
+                    transitionSpec = {
+                        if (reducedMotion) {
+                            fadeIn(tween(100)) togetherWith fadeOut(tween(100))
+                        } else {
+                            (fadeIn(tween(150, easing = EaseOutExpo)) +
+                                scaleIn(tween(150, easing = EaseOutExpo), initialScale = 0.78f))
+                                .togetherWith(
+                                    fadeOut(tween(100, easing = EaseInExit)) +
+                                        scaleOut(tween(100, easing = EaseInExit), targetScale = 0.78f)
                                 )
-                            }
                         }
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        IconButton(onClick = { vm.playAdjacent(1) }) {
-                            Icon(
-                                Icons.Default.SkipNext,
-                                contentDescription = "下一集",
-                                tint = InkPrimary,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        IconButton(onClick = { showQueue = true }) {
-                            Icon(
-                                Icons.Default.QueueMusic,
-                                contentDescription = "播放队列",
-                                tint = InkSecondary,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(28.dp))
-            }
-        }
-
-        if (showQueue) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color(0x99000000))
-                    .clickable { showQueue = false }
-            )
-            Row(Modifier.fillMaxSize()) {
-                Spacer(Modifier.weight(1f))
-                QueueDrawer(
-                    episodes = state.sortedEpisodes,
-                    playingGuid = state.playingGuid,
-                    savedPosition = { vm.savedPosition(it) },
-                    onPick = { ep ->
-                        vm.play(ep)
-                        showQueue = false
                     },
-                    onClose = { showQueue = false }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun QueueDrawer(
-    episodes: List<Episode>,
-    playingGuid: String?,
-    savedPosition: (String) -> Long,
-    onPick: (Episode) -> Unit,
-    onClose: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxHeight()
-            .fillMaxWidth(0.86f)
-            .background(Rail)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "播放队列",
-                style = MaterialTheme.typography.titleMedium,
-                color = InkPrimary,
-                modifier = Modifier.weight(1f).padding(start = 8.dp)
-            )
-            Text("${episodes.size} 期", style = MaterialTheme.typography.labelSmall, color = InkMuted)
-            IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "关闭队列", tint = InkSecondary)
-            }
-        }
-        HorizontalDivider(color = LineSubtle)
-        LazyColumn {
-            itemsIndexed(episodes) { index, ep ->
-                val pos = savedPosition(ep.guid)
-                val isCurrent = ep.guid == playingGuid
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(if (isCurrent) AccentContainer else Canvas)
-                        .clickable { onPick(ep) }
-                        .padding(horizontal = 14.dp, vertical = 11.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(
-                            "$index",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isCurrent) Accent else InkMuted,
-                            modifier = Modifier.width(28.dp)
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                ep.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = InkPrimary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            val meta = listOfNotNull(
-                                ep.pubDate.ifBlank { null },
-                                ep.duration.ifBlank { null }
-                            ).joinToString(" · ")
-                            if (meta.isNotBlank()) {
-                                Text(meta, style = MaterialTheme.typography.labelSmall, color = InkSecondary)
-                            }
-                            if (pos > 0L) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    "上次听到 ${formatTime(pos)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Accent
-                                )
-                            }
-                        }
-                    }
+                    label = "rowPlayIcon"
+                ) { playing ->
+                    Icon(
+                        imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = if (playing) "暂停" else "播放",
+                        tint = if (playing) Color.White else if (isCurrent) Accent else InkSecondary,
+                        modifier = Modifier.size(19.dp)
+                    )
                 }
-                HorizontalDivider(color = LineSubtle)
             }
         }
-    }
-}
-
-private fun formatTime(ms: Long): String {
-    val total = ms / 1000
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val s = total % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
-}
-
-/** Parses RSS itunes:duration values such as "2:37:20" into milliseconds. */
-private fun parseDuration(raw: String): Long {
-    val parts = raw.trim().split(":").mapNotNull { it.toLongOrNull() }
-    return when (parts.size) {
-        3 -> (parts[0] * 3600 + parts[1] * 60 + parts[2]) * 1000L
-        2 -> (parts[0] * 60 + parts[1]) * 1000L
-        1 -> parts[0] * 1000L
-        else -> 0L
     }
 }
