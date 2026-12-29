@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="350" viewBox="0 0 1200 350"
+     role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">SimplePodcast 数据流与后台播放架构</title>
+  <desc id="arch-desc">展示公开 RSS 与离线快照经 FeedRepository、PodcastViewModel、Media3 PlaybackService 到 Compose 界面及系统锁屏播控的完整数据与状态流。</desc>
+
+  <defs>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DA5597"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="350" rx="22" fill="#070709"/>
+  <rect x="1" y="1" width="1198" height="348" rx="21" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1.5"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <!-- Header -->
+    <text x="48" y="48" fill="#F4F4F6" font-size="26" font-weight="700">数据链路与后台播放架构</text>
+    <text x="1152" y="48" text-anchor="end" fill="#A1A1AA" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">RSS 2.0 / Atom · Media3 · Compose</text>
+
+    <!-- Node 1: Feed & Parser (x=48..300) -->
+    <g transform="translate(48, 76)">
+      <rect width="252" height="196" rx="16" fill="#0B0B0F" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.2"/>
+      <rect x="18" y="18" width="112" height="28" rx="7" fill="#2B1521"/>
+      <text x="74" y="38" text-anchor="middle" fill="#DA5597" font-size="18" font-weight="600">订阅与解析</text>
+      <text x="18" y="76" fill="#F4F4F6" font-size="21" font-weight="600">FeedRepository</text>
+      <text x="18" y="108" fill="#A1A1AA" font-size="18">• 公开 RSS XML 拉取</text>
+      <text x="18" y="138" fill="#A1A1AA" font-size="18">• 原子缓存 + 内置快照</text>
+      <text x="18" y="168" fill="#A1A1AA" font-size="18">• 毫秒时间戳与单集图</text>
+    </g>
+
+    <!-- Arrow 1 -> 2 -->
+    <line x1="305" y1="174" x2="326" y2="174" stroke="#DA5597" stroke-width="2.4" marker-end="url(#arrowAccent)"/>
+
+    <!-- Node 2: ViewModel & Prefs (x=332..584) -->
+    <g transform="translate(332, 76)">
+      <rect width="252" height="196" rx="16" fill="#0B0B0F" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.2"/>
+      <rect x="18" y="18" width="112" height="28" rx="7" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+      <text x="74" y="38" text-anchor="middle" fill="#F4F4F6" font-size="18" font-weight="600">状态与断点</text>
+      <text x="18" y="76" fill="#F4F4F6" font-size="21" font-weight="600">PodcastViewModel</text>
+      <text x="18" y="108" fill="#A1A1AA" font-size="18">• 升降序、倍速与定时</text>
+      <text x="18" y="138" fill="#A1A1AA" font-size="18">• Seek 1.5s 防回弹保护</text>
+      <text x="18" y="168" fill="#A1A1AA" font-size="18">• 本地断点与偏好同步</text>
+    </g>
+
+    <!-- Arrow 2 -> 3 -->
+    <line x1="589" y1="174" x2="610" y2="174" stroke="#DA5597" stroke-width="2.4" marker-end="url(#arrowAccent)"/>
+
+    <!-- Node 3: PlaybackService (x=616..868) -->
+    <g transform="translate(616, 76)">
+      <rect width="252" height="196" rx="16" fill="#0B0B0F" stroke="#DA5597" stroke-opacity="0.40" stroke-width="1.2"/>
+      <rect x="18" y="18" width="118" height="28" rx="7" fill="#2B1521"/>
+      <text x="77" y="38" text-anchor="middle" fill="#DA5597" font-size="18" font-weight="600">Media3 服务</text>
+      <text x="18" y="76" fill="#F4F4F6" font-size="21" font-weight="600">PlaybackService</text>
+      <text x="18" y="108" fill="#A1A1AA" font-size="18">• ExoPlayer + Range 206</text>
+      <text x="18" y="138" fill="#A1A1AA" font-size="18">• 音频焦点与防断网锁</text>
+      <text x="18" y="168" fill="#A1A1AA" font-size="18">• 后台自动保存断点</text>
+    </g>
+
+    <!-- Arrow 3 -> 4 -->
+    <line x1="873" y1="174" x2="894" y2="174" stroke="#DA5597" stroke-width="2.4" marker-end="url(#arrowAccent)"/>
+
+    <!-- Node 4: UI & System Media (x=900..1152) -->
+    <g transform="translate(900, 76)">
+      <rect width="252" height="196" rx="16" fill="#0B0B0F" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.2"/>
+      <rect x="18" y="18" width="112" height="28" rx="7" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+      <text x="74" y="38" text-anchor="middle" fill="#F4F4F6" font-size="18" font-weight="600">交互与播控</text>
+      <text x="18" y="76" fill="#F4F4F6" font-size="21" font-weight="600">Compose UI</text>
+      <text x="18" y="108" fill="#A1A1AA" font-size="18">• 列表 / 底栏 / 全屏页</text>
+      <text x="18" y="138" fill="#A1A1AA" font-size="18">• Coil 单集独立封面</text>
+      <text x="18" y="168" fill="#A1A1AA" font-size="18">• 锁屏通知与蓝牙线控</text>
+    </g>
+
+    <!-- Footer Note -->
+    <line x1="48" y1="296" x2="1152" y2="296" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+    <text x="48" y="326" fill="#71717A" font-size="18">离线可用：内置 270 期快照直出目录，仅在线 Range 播流、不缓存音频</text>
+    <text x="1152" y="326" text-anchor="end" fill="#DA5597" font-size="18">断点 · 倍速 · 排序本地持久化</text>
+  </g>
+</svg>

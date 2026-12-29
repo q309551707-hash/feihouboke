@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="360" viewBox="0 0 1200 360"
+     role="img" aria-labelledby="title desc">
+  <title id="title">三角铁 SimplePodcast — 极简 Android 播客客户端</title>
+  <desc id="desc">三角铁 SimplePodcast 应用头图：左侧展示项目定位、公开 RSS 订阅与断点续播特性，右侧展示暗黑声学播放器进度刻度控制台。</desc>
+
+  <defs>
+    <radialGradient id="accentGlow" cx="78%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#DA5597" stop-opacity="0.20"/>
+      <stop offset="55%" stop-color="#DA5597" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#070709" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2B1521"/>
+      <stop offset="100%" stop-color="#18181E"/>
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#121218"/>
+      <stop offset="100%" stop-color="#0B0B0F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Dark Canvas -->
+  <rect width="1200" height="360" rx="24" fill="#070709"/>
+  <rect width="1200" height="360" rx="24" fill="url(#accentGlow)"/>
+  <rect x="1" y="1" width="1198" height="358" rx="23" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1.5"/>
+
+  <!-- Left: Project Identity & Value -->
+  <g id="title-block" transform="translate(56, 48)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <!-- Triangle Emblem + Eyebrow -->
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="36" height="36" rx="10" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <polygon points="13,10 27,18 13,26" fill="none" stroke="#DA5597" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="48" y="2" width="290" height="32" rx="8" fill="#2B1521"/>
+      <text x="64" y="24" fill="#DA5597" font-size="18" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">OPEN RSS · ANDROID PODCAST</text>
+    </g>
+
+    <!-- Title -->
+    <text x="0" y="106" fill="#F4F4F6" font-size="60" font-weight="700" letter-spacing="-1">三角铁</text>
+    <text x="198" y="106" fill="#A1A1AA" font-size="30" font-weight="500">SimplePodcast</text>
+
+    <!-- Concrete Promise -->
+    <text x="0" y="156" fill="#F4F4F6" font-size="24" font-weight="500">专为「三角铁」打造的极简开源 Android 播客客户端</text>
+    <text x="0" y="192" fill="#A1A1AA" font-size="20">无广告无账号 · 断网可看 270 期目录 · 精确拖动与断点续播</text>
+
+    <!-- Metadata Pills -->
+    <g transform="translate(0, 224)">
+      <rect x="0" y="0" width="134" height="38" rx="9" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+      <text x="67" y="25" text-anchor="middle" fill="#F4F4F6" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">270 期 M4A</text>
+
+      <rect x="146" y="0" width="168" height="38" rx="9" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+      <text x="230" y="25" text-anchor="middle" fill="#F4F4F6" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">HTTP 206 拖动</text>
+
+      <rect x="326" y="0" width="160" height="38" rx="9" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+      <text x="406" y="25" text-anchor="middle" fill="#F4F4F6" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Media3 后台</text>
+
+      <rect x="498" y="0" width="118" height="38" rx="9" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+      <text x="557" y="25" text-anchor="middle" fill="#A1A1AA" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">SDK 26–35</text>
+    </g>
+  </g>
+
+  <!-- Right: Acoustic Player Scrub Specimen -->
+  <g id="player-specimen" transform="translate(712, 42)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="0" y="0" width="432" height="276" rx="20" fill="url(#cardBg)" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.2"/>
+
+    <!-- Episode Header -->
+    <rect x="24" y="24" width="64" height="64" rx="14" fill="url(#coverGrad)" stroke="#DA5597" stroke-opacity="0.45" stroke-width="1.2"/>
+    <polygon points="48,40 70,56 48,72" fill="none" stroke="#DA5597" stroke-width="3" stroke-linejoin="round"/>
+
+    <text x="104" y="49" fill="#F4F4F6" font-size="20" font-weight="600">2026年过得挺快，我们也都…</text>
+    <text x="104" y="79" fill="#A1A1AA" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">春典 · 2026-12-28 · 1.25x</text>
+
+    <!-- Precision Scrub Track -->
+    <g transform="translate(24, 126)">
+      <rect x="0" y="0" width="384" height="7" rx="3.5" fill="#2A2A30"/>
+      <rect x="0" y="0" width="218" height="7" rx="3.5" fill="#DA5597"/>
+      <circle cx="218" cy="3.5" r="16" fill="#DA5597" fill-opacity="0.24"/>
+      <circle cx="218" cy="3.5" r="8.5" fill="#F4F4F6"/>
+      <text x="0" y="34" fill="#F4F4F6" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">58:47</text>
+      <text x="384" y="34" text-anchor="end" fill="#71717A" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">2:37:20</text>
+    </g>
+
+    <!-- Transport Row -->
+    <g transform="translate(24, 192)">
+      <rect x="0" y="10" width="66" height="36" rx="10" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+      <text x="33" y="34" text-anchor="middle" fill="#A1A1AA" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">-10s</text>
+
+      <rect x="78" y="10" width="66" height="36" rx="10" fill="#2B1521" stroke="#DA5597" stroke-opacity="0.35" stroke-width="1"/>
+      <text x="111" y="34" text-anchor="middle" fill="#DA5597" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1.25x</text>
+
+      <circle cx="192" cy="28" r="26" fill="#DA5597"/>
+      <rect x="184" y="18" width="5" height="20" rx="2" fill="#FFFFFF"/>
+      <rect x="195" y="18" width="5" height="20" rx="2" fill="#FFFFFF"/>
+
+      <rect x="234" y="10" width="66" height="36" rx="10" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+      <text x="267" y="34" text-anchor="middle" fill="#A1A1AA" font-size="18" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">+30s</text>
+
+      <rect x="312" y="10" width="72" height="36" rx="10" fill="#18181E" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+      <text x="348" y="34" text-anchor="middle" fill="#F4F4F6" font-size="18">队列</text>
+    </g>
+  </g>
+</svg>
