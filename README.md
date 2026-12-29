@@ -2,7 +2,7 @@
 
 一个只收听「三角铁」（主播：春典）的极简 Android 播客 App。参考 AntennaPod 的核心链路从零实现，**不 fork、不背 GPL-3.0 义务**，无广告、无账号、无推荐流。
 
-当前版本：**v1.3（versionCode 4）**，仓库根目录附带已编译的 `app-debug.apk`，可直接安装。
+当前版本：**v1.3（versionCode 4）**。APK 属于构建产物，**不提交到仓库**（避免占用仓库空间、污染提交历史），请通过 `build-local.ps1` 本机构建，或从 GitHub Actions 的构建产物 / Releases 获取。
 
 ---
 
@@ -71,6 +71,14 @@ app/src/main/java/com/example/simplepodcast/
 `.github/workflows/build-apk.yml`：push 到 `main` 或手动触发 `workflow_dispatch`，使用 JDK 17 + Gradle 8.9 + Android SDK 35 编译并上传 `SimplePodcast-debug-apk` artifact。
 
 ## 7. 安装到手机
+
+先通过以下任一方式获取 `app-debug.apk`（仓库已用 `.gitignore` 忽略 `*.apk`，不再跟踪）：
+
+- 本机执行 `.\build-local.ps1`，产物生成在项目根目录；
+- 打开仓库 **Actions → Build APK**，下载 `SimplePodcast-debug-apk` artifact；
+- 或从 **Releases** 页面下载。
+
+安装方式：
 
 - 直接把 `app-debug.apk` 传到手机点开安装（需允许「安装未知应用」）；
 - 或开启 USB 调试后执行：
